@@ -730,9 +730,6 @@ class Git:
                 "'%s' is probably not a Git repository" % self.repo_dir, EXIT_CODES["no_git_repo"]
             )
 
-    def __call__(self, argv):
-        return get_command_output(argv, cwd=self.repo_dir).splitlines()
-
     def config(self, settings):
         config_settings = {}
         for setting in settings:
