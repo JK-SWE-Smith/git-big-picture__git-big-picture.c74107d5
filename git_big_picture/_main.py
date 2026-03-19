@@ -928,7 +928,7 @@ class CommitGraph:
     @property
     def roots(self):
         """Find all root commits."""
-        return [sha for sha, parents in self.parents.items() if not parents]
+        return [sha for sha, parents in self.parents.items() if parents]
 
     @property
     def merges(self):
