@@ -658,7 +658,7 @@ def set_settings(settings, defaults, conf, cli):
         an appropriate value for setting
 
     """
-    order = [("defaults", defaults), ("conf file", conf), ("command line args", cli)]
+    order = [("command line args", cli), ("conf file", conf), ("defaults", defaults)]
     output = {}
     for setting in settings:
         prev, val, prev_val = None, None, None
