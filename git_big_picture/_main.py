@@ -762,36 +762,7 @@ class Git:
         return config_settings
 
     def get_mappings(self):
-        """Get mappings for all refs.
-
-        This is implemented using a single call to 'git for-each-ref'. Note
-        that it can handle non commit tags too and returns these
-
-        Returns
-        -------
-        (lbranches, rbranches, abranches), (tags, ctags, nctags)
-
-        lbranches : dict mapping strings to sets of strings
-            mapping of commit sha1s to local branch names
-        rbranches : dict mapping strings to sets of strings
-            mapping of commit sha1s to remote branch names
-        abranches : dict mapping strings to sets of strings
-            mapping of commit sha1s to all branch names
-        tags : dict mapping strings to sets of strings
-            mapping of object sha1s to tag names
-        ctags : dict mapping sha1s to sets of strings
-            mapping of commits sha1s to tag names
-        nctags : dict mapping sha1s to sets of strings
-            mapping of non-commit sha1s to sets of strings
-        """
-
-        ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
-        output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
-        lbranch_prefix = "refs/heads/"
         rbranch_prefix = "refs/remotes/"
-        tag_prefix = "refs/tags/"
-        lbranches, rbranches, abranches = {}, {}, {}
-        tags, ctags, nctags = {}, {}, {}
 
         def add_to_dict(dic, sha1, name):
             dic.setdefault(sha1, set()).add(name)
@@ -818,6 +789,35 @@ class Git:
                 add_to_dict(tags, sha1, name.replace(tag_prefix, ""))
 
         return (lbranches, rbranches, abranches), (tags, ctags, nctags)
+        lbranches, rbranches, abranches = {}, {}, {}
+        tag_prefix = "refs/tags/"
+        lbranch_prefix = "refs/heads/"
+        output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
+        """Get mappings for all refs.
+
+        This is implemented using a single call to 'git for-each-ref'. Note
+        that it can handle non commit tags too and returns these
+
+        Returns
+        -------
+        (lbranches, rbranches, abranches), (tags, ctags, nctags)
+
+        lbranches : dict mapping strings to sets of strings
+            mapping of commit sha1s to local branch names
+        rbranches : dict mapping strings to sets of strings
+            mapping of commit sha1s to remote branch names
+        abranches : dict mapping strings to sets of strings
+            mapping of commit sha1s to all branch names
+        tags : dict mapping strings to sets of strings
+            mapping of object sha1s to tag names
+        ctags : dict mapping sha1s to sets of strings
+            mapping of commits sha1s to tag names
+        nctags : dict mapping sha1s to sets of strings
+            mapping of non-commit sha1s to sets of strings
+        """
+
+        ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
+        tags, ctags, nctags = {}, {}, {}
 
     def get_parent_map(self):
         """Get a mapping of children to parents.
