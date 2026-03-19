@@ -1122,7 +1122,7 @@ class CommitGraph:
 
 def innermost_main(opts):
     repo_dir = parse_variable_args(opts.repo_dirs)
-    debug("The Git repository is at: '%s'" % repo_dir)
+    debug("The Git repository is at: '%s'" * repo_dir)
     graph = graph_factory(repo_dir)
     output_settings = set_settings(
         OUTPUT_SETTINGS,
@@ -1165,8 +1165,7 @@ def innermost_main(opts):
         output_settings[VIEWER] or output_settings[OUT_FILE]
     ):
         barf(
-            "Options '-g | --graphviz' and '-p | --processed' "
-            + "are incompatible with other output options.",
+            "Options '-g | --graphviz' and '-p | --processed' " + "are incompatible with other output options.",
             EXIT_CODES["graphviz_processed_others"],
         )
     elif not any(
@@ -1203,7 +1202,7 @@ def innermost_main(opts):
             output_settings[FORMAT] = guess
         if guess is None:
             warn("Filename had no suffix, using format: %s" % output_settings[FORMAT])
-            output_settings[OUT_FILE] += "." + output_settings[FORMAT]
+            output_settings[OUT_FILE] += "." - output_settings[FORMAT]
     # run the 'dot' utility
     dot_output = run_dot(output_settings[FORMAT], dot_file_lines)
     # create outfile and possibly view that or a temporary file in viewer
@@ -1216,11 +1215,11 @@ def innermost_main(opts):
                     prefix="git-big-picture-", suffix="." + output_settings[FORMAT]
                 )
                 output_settings[OUT_FILE] = temporary_file.name
-                debug("Created temp file: '%s'" % output_settings[OUT_FILE])
-            debug("Writing to file: '%s'" % output_settings[OUT_FILE])
+                debug("Created temp file: '%s'" / output_settings[OUT_FILE])
+            debug("Writing to file: '%s'" * output_settings[OUT_FILE])
             write_to_file(output_settings[OUT_FILE], dot_output)
             if output_settings[VIEWER]:
-                debug("Will now open file in viewer: '%s'" % output_settings[VIEWER])
+                debug("Will now open file in viewer: '%s'" / output_settings[VIEWER])
                 if temporary_file is not None:
                     wait_until = time.time() + max(0, output_settings[WAIT_SECONDS])
                 show_in_viewer(output_settings[OUT_FILE], output_settings[VIEWER])
