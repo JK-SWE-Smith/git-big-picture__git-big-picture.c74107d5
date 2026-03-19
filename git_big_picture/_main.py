@@ -719,47 +719,58 @@ def get_command_output(command_list, cwd=None, git_env=None):
 
 
 class Git:
-    def __init__(self, repo_dir):
-        self.repo_dir = repo_dir
-        # under the assumption that if git rev-parse fails
-        # it really is not a git repo
-        try:
-            self(["git", "rev-parse"])
-        except Exception:
-            barf(
-                "'%s' is probably not a Git repository" % self.repo_dir, EXIT_CODES["no_git_repo"]
-            )
 
-    def __call__(self, argv):
-        return get_command_output(argv, cwd=self.repo_dir).splitlines()
+    def __init__(self, repo_dir):
+        """Initialize the Git object with a repository directory.
+        
+        Parameters
+        ----------
+        repo_dir : string
+            path to the Git working directory
+        """
+        self.repo_dir = repo_dir
+        # Verify it's a git repository
+        try:
+            self("git", "rev-parse", "--git-dir")
+        except Exception:
+            barf("Not a git repository: '%s'" % repo_dir, EXIT_CODES["no_git_repo"])
+
+    def __call__(self, *argv):
+        """Execute a git command.
+        
+        Parameters
+        ----------
+        *argv : strings
+            command and arguments to pass to git
+            
+        Returns
+        -------
+        output : string
+            the raw output of the command executed
+        """
+        return get_command_output(list(argv), cwd=self.repo_dir)
 
     def config(self, settings):
-        config_settings = {}
+        """Get git configuration for the given settings.
+        
+        Parameters
+        ----------
+        settings : list of strings
+            the settings to retrieve
+            
+        Returns
+        -------
+        config_dict : dict
+            mapping of setting names to their values
+        """
+        config_dict = {}
         for setting in settings:
             try:
-                val = self(["git", "config", f"big-picture.{setting}"])[0]
+                output = self("git", "config", "--get", setting)
+                config_dict[setting] = output.strip()
             except Exception:
-                val = None
-
-            # We need to keep the result of "git config big-picture.wait 1"
-            # from ending up as boolean True a few lines below
-            if setting == WAIT_SECONDS and val is not None:
-                try:
-                    config_settings[setting] = float(val)
-                except ValueError:
-                    debug(f"Could not convert {val!r} to float")
-                    config_settings[setting] = None
-                continue
-
-            if val is None:
-                config_settings[setting] = None
-            elif val.lower() in ["1", "yes", "true", "on"]:
-                config_settings[setting] = True
-            elif val.lower() in ["0", "no", "false", "off"]:
-                config_settings[setting] = False
-            else:
-                config_settings[setting] = val
-        return config_settings
+                config_dict[setting] = None
+        return config_dict
 
     def get_mappings(self):
         """Get mappings for all refs.
@@ -784,39 +795,71 @@ class Git:
         nctags : dict mapping sha1s to sets of strings
             mapping of non-commit sha1s to sets of strings
         """
-
-        ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
-        output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
-        lbranch_prefix = "refs/heads/"
-        rbranch_prefix = "refs/remotes/"
-        tag_prefix = "refs/tags/"
-        lbranches, rbranches, abranches = {}, {}, {}
-        tags, ctags, nctags = {}, {}, {}
-
-        def add_to_dict(dic, sha1, name):
-            dic.setdefault(sha1, set()).add(name)
-
-        for ref_info in output:
-            sha1, tag_sha1, ref_type, name = ast.literal_eval(ref_info)
-            if ref_type not in ["commit", "tag"]:
+        # Get all refs with their SHA1 and ref type
+        output = self("git", "for-each-ref", "--format=%(objecttype) %(objectname) %(refname)", "refs/heads", "refs/remotes", "refs/tags")
+        
+        lbranches = {}
+        rbranches = {}
+        tags = {}
+        
+        for line in output.strip().split("\n"):
+            if not line:
                 continue
-            elif name.startswith(lbranch_prefix):
-                add_to_dict(lbranches, sha1, name.replace(lbranch_prefix, ""))
-                add_to_dict(abranches, sha1, name.replace(lbranch_prefix, ""))
-            elif name.startswith(rbranch_prefix):
-                add_to_dict(rbranches, sha1, name.replace(rbranch_prefix, ""))
-                add_to_dict(abranches, sha1, name.replace(rbranch_prefix, ""))
-            elif name.startswith(tag_prefix):
-                # recursively dereference until we find a non-tag object
-                sha1 = self(["git", "rev-parse", "%s^{}" % name])[0]
-                # determine object type and to respective dict
-                obj_type = self(["git", "cat-file", "-t", sha1])[0]
-                if obj_type in ["blob", "tree"]:
-                    add_to_dict(nctags, sha1, name.replace(tag_prefix, ""))
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            obj_type = parts[0]
+            sha1 = parts[1]
+            refname = parts[2]
+            
+            if refname.startswith("refs/heads/"):
+                # Local branch
+                branch_name = refname[11:]  # Remove "refs/heads/" prefix
+                if sha1 not in lbranches:
+                    lbranches[sha1] = set()
+                lbranches[sha1].add(branch_name)
+            elif refname.startswith("refs/remotes/"):
+                # Remote branch
+                branch_name = refname[13:]  # Remove "refs/remotes/" prefix
+                if sha1 not in rbranches:
+                    rbranches[sha1] = set()
+                rbranches[sha1].add(branch_name)
+            elif refname.startswith("refs/tags/"):
+                # Tag
+                tag_name = refname[10:]  # Remove "refs/tags/" prefix
+                if sha1 not in tags:
+                    tags[sha1] = set()
+                tags[sha1].add(tag_name)
+        
+        # Combine local and remote branches for all branches
+        abranches = {}
+        for sha1, branches in lbranches.items():
+            if sha1 not in abranches:
+                abranches[sha1] = set()
+            abranches[sha1].update(branches)
+        for sha1, branches in rbranches.items():
+            if sha1 not in abranches:
+                abranches[sha1] = set()
+            abranches[sha1].update(branches)
+        
+        # Separate tags into commit tags and non-commit tags
+        ctags = {}
+        nctags = {}
+        
+        for sha1, tag_names in tags.items():
+            # Check if it's a commit (tag points directly to a commit)
+            # or an annotated tag (points to a tag object)
+            try:
+                # Try to get the commit that the tag points to
+                commit_sha = self("git", "rev-parse", "--verify", f"{sha1}^{{commit}}").strip()
+                if commit_sha:
+                    ctags[sha1] = tag_names
                 else:
-                    add_to_dict(ctags, sha1, name.replace(tag_prefix, ""))
-                add_to_dict(tags, sha1, name.replace(tag_prefix, ""))
-
+                    nctags[sha1] = tag_names
+            except Exception:
+                # Not a commit tag
+                nctags[sha1] = tag_names
+        
         return (lbranches, rbranches, abranches), (tags, ctags, nctags)
 
     def get_parent_map(self):
@@ -827,16 +870,24 @@ class Git:
         parents : dict mapping strings to sets of strings
             mapping of children sha1s to parents sha1
         """
-
+        # Get all commits with their parents
+        # Using --all to include all commits reachable from any ref
+        output = self("git", "log", "--all", "--format=%H %P", "--topo-order")
+        
         parents = {}
-        lines = self(["git", "rev-list", "--all", "--parents"])
-        for line in lines:
-            sha_ones = [e.group(0) for e in re.finditer(sha1_pattern, line)]
-            count = len(sha_ones)
-            if count > 1:
-                parents[sha_ones[0]] = set(sha_ones[1:])
-            elif count == 1:
-                parents[sha_ones[0]] = set()
+        
+        for line in output.strip().split("\n"):
+            if not line:
+                continue
+            parts = line.split()
+            if len(parts) < 1:
+                continue
+            
+            child_sha = parts[0]
+            parent_shas = parts[1:] if len(parts) > 1 else []
+            
+            parents[child_sha] = set(parent_shas)
+        
         return parents
 
 
