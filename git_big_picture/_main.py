@@ -1142,12 +1142,6 @@ def innermost_main(opts):
         graph.git.config(ANNOTATION_SETTINGS),
         parse_filter_options(opts, ANNOTATION_SETTINGS),
     )
-    if opts.all_commits:
-        sha_one_digits = graph._minimal_sha_one_digits()
-    else:
-        sha_one_digits = None
-        graph = graph.filter(**filter_settings)
-        sha_one_digits = graph._minimal_sha_one_digits()
 
     dot_file_lines = graph._generate_dot_file(
         sha_ones_on_labels=opts.all_commits,
@@ -1155,32 +1149,6 @@ def innermost_main(opts):
         sha_one_digits=sha_one_digits,
         history_direction=opts.history_direction,
     )
-
-    if output_settings[GRAPHVIZ] and output_settings[PROCESSED]:
-        barf(
-            "Options '-g | --graphviz' and '-p | --processed' " + "are mutually exclusive.",
-            EXIT_CODES["graphviz_processed_others"],
-        )
-    elif (output_settings[GRAPHVIZ] or output_settings[PROCESSED]) and (
-        output_settings[VIEWER] or output_settings[OUT_FILE]
-    ):
-        barf(
-            "Options '-g | --graphviz' and '-p | --processed' "
-            + "are incompatible with other output options.",
-            EXIT_CODES["graphviz_processed_others"],
-        )
-    elif not any(
-        [
-            output_settings[GRAPHVIZ],
-            output_settings[PROCESSED],
-            output_settings[VIEWER],
-            output_settings[OUT_FILE],
-        ]
-    ):
-        barf(
-            "Must provide an output option. Try '-h' for more information",
-            EXIT_CODES["no_options"],
-        )
 
     if output_settings[SIMPLIFY]:
         dot_file_lines = simplify_using_tred(dot_file_lines).decode("utf-8").split("\n")
@@ -1219,19 +1187,6 @@ def innermost_main(opts):
                 debug("Created temp file: '%s'" % output_settings[OUT_FILE])
             debug("Writing to file: '%s'" % output_settings[OUT_FILE])
             write_to_file(output_settings[OUT_FILE], dot_output)
-            if output_settings[VIEWER]:
-                debug("Will now open file in viewer: '%s'" % output_settings[VIEWER])
-                if temporary_file is not None:
-                    wait_until = time.time() + max(0, output_settings[WAIT_SECONDS])
-                show_in_viewer(output_settings[OUT_FILE], output_settings[VIEWER])
-                if temporary_file is not None:
-                    # NOTE: The idea is to sleep for WAIT_SECONDS minus the process runtim
-                    #       duration.  As a result, for a long-running process we don't wait
-                    #       any more than necessary.
-                    sleep_time = wait_until - time.time()
-                    if sleep_time > 0:
-                        debug("Now sleeping for %0.1f seconds" % sleep_time)
-                        time.sleep(sleep_time)
         finally:
             if temporary_file is not None:
                 debug(f"Removing temp file: {temporary_file.name!r}")
