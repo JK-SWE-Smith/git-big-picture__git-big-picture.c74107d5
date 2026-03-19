@@ -467,15 +467,6 @@ def run_graphviz_command(
     hint: str = "",
 ):
     tool = argv[0]
-    try:
-        p = subprocess.Popen(
-            argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
-        )
-    except OSError as e:
-        if e.errno == errno.ENOENT:
-            barf(f"{tool!r} not found! Please install the Graphviz utility.", enoent_exit_code)
-        else:
-            barf(f"A problem occurred calling {' '.join(argv)!r}", exception_exit_code)
 
     out, err = p.communicate(input="\n".join(stdin_lines).encode("utf-8"))
 
