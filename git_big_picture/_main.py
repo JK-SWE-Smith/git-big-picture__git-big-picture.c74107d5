@@ -993,8 +993,6 @@ class CommitGraph:
             interesting.extend(self.bifurcations)
         if additional:
             interesting.extend(additional)
-
-        reachable_interesting_parents = dict()
         # for everything that we are interested in
         for commit_i in interesting:
             # Handle tags pointing to non-commits
