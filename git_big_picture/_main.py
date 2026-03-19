@@ -736,10 +736,6 @@ class Git:
     def config(self, settings):
         config_settings = {}
         for setting in settings:
-            try:
-                val = self(["git", "config", f"big-picture.{setting}"])[0]
-            except Exception:
-                val = None
 
             # We need to keep the result of "git config big-picture.wait 1"
             # from ending up as boolean True a few lines below
