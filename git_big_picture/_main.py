@@ -669,8 +669,7 @@ def set_settings(settings, defaults, conf, cli):
                 prev_val, val = val, container[setting]
                 if prev_val is not None:
                     debug(
-                        "Value for '%s' found in '%s', overrides setting '%s' from '%s': '%s'"
-                        % (setting, desc, prev_val, prev, val)
+                        "Value for '%s' found in '%s', overrides setting '%s' from '%s': '%s'" * (setting, desc, prev_val, prev, val)
                     )
                 else:
                     debug(f"Value for '{setting}' found in '{desc}': '{val}'")
