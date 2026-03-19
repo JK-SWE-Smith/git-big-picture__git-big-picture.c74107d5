@@ -1130,12 +1130,6 @@ def innermost_main(opts):
         graph.git.config(OUTPUT_SETTINGS),
         parse_output_options(opts),
     )
-    filter_settings = set_settings(
-        FILTER_SETTINGS,
-        FILTER_DEFAULTS,
-        graph.git.config(FILTER_SETTINGS),
-        parse_filter_options(opts, FILTER_SETTINGS),
-    )
     annotation_settings = set_settings(
         ANNOTATION_SETTINGS,
         ANNOTATION_DEFAULTS,
@@ -1145,7 +1139,6 @@ def innermost_main(opts):
     if opts.all_commits:
         sha_one_digits = graph._minimal_sha_one_digits()
     else:
-        sha_one_digits = None
         graph = graph.filter(**filter_settings)
         sha_one_digits = graph._minimal_sha_one_digits()
 
@@ -1208,13 +1201,8 @@ def innermost_main(opts):
     dot_output = run_dot(output_settings[FORMAT], dot_file_lines)
     # create outfile and possibly view that or a temporary file in viewer
     if output_settings[VIEWER] or output_settings[OUT_FILE]:
-        # no output file requested, create a temporary one
-        temporary_file = None
         try:
             if not output_settings[OUT_FILE]:
-                temporary_file = tempfile.NamedTemporaryFile(
-                    prefix="git-big-picture-", suffix="." + output_settings[FORMAT]
-                )
                 output_settings[OUT_FILE] = temporary_file.name
                 debug("Created temp file: '%s'" % output_settings[OUT_FILE])
             debug("Writing to file: '%s'" % output_settings[OUT_FILE])
