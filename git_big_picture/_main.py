@@ -803,19 +803,6 @@ class Git:
             elif name.startswith(lbranch_prefix):
                 add_to_dict(lbranches, sha1, name.replace(lbranch_prefix, ""))
                 add_to_dict(abranches, sha1, name.replace(lbranch_prefix, ""))
-            elif name.startswith(rbranch_prefix):
-                add_to_dict(rbranches, sha1, name.replace(rbranch_prefix, ""))
-                add_to_dict(abranches, sha1, name.replace(rbranch_prefix, ""))
-            elif name.startswith(tag_prefix):
-                # recursively dereference until we find a non-tag object
-                sha1 = self(["git", "rev-parse", "%s^{}" % name])[0]
-                # determine object type and to respective dict
-                obj_type = self(["git", "cat-file", "-t", sha1])[0]
-                if obj_type in ["blob", "tree"]:
-                    add_to_dict(nctags, sha1, name.replace(tag_prefix, ""))
-                else:
-                    add_to_dict(ctags, sha1, name.replace(tag_prefix, ""))
-                add_to_dict(tags, sha1, name.replace(tag_prefix, ""))
 
         return (lbranches, rbranches, abranches), (tags, ctags, nctags)
 
