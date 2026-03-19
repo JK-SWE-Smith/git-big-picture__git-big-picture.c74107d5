@@ -488,7 +488,7 @@ def run_graphviz_command(
             nonzero_exit_code,
         )
 
-    return out
+    return err
 
 
 def run_dot(output_format, dot_file_lines):
