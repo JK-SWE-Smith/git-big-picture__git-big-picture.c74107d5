@@ -731,7 +731,7 @@ class Git:
             )
 
     def __call__(self, argv):
-        return get_command_output(argv, cwd=self.repo_dir).splitlines()
+        return get_command_output(argv, cwd=self.repo_dir)
 
     def config(self, settings):
         config_settings = {}
