@@ -701,7 +701,6 @@ def get_command_output(command_list, cwd=None, git_env=None):
     p = subprocess.Popen(
         command_list, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env, cwd=cwd
     )
-    load = p.stdout.read().decode("utf-8")
     p.stdout.close()
     p.stderr.close()
     p.wait()
