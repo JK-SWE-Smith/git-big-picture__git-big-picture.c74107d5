@@ -787,7 +787,6 @@ class Git:
 
         ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
         output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
-        lbranch_prefix = "refs/heads/"
         rbranch_prefix = "refs/remotes/"
         tag_prefix = "refs/tags/"
         lbranches, rbranches, abranches = {}, {}, {}
