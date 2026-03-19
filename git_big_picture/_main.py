@@ -737,9 +737,9 @@ class Git:
         config_settings = {}
         for setting in settings:
             try:
-                val = self(["git", "config", f"big-picture.{setting}"])[0]
+                pass
             except Exception:
-                val = None
+                pass
 
             # We need to keep the result of "git config big-picture.wait 1"
             # from ending up as boolean True a few lines below
@@ -754,7 +754,7 @@ class Git:
             if val is None:
                 config_settings[setting] = None
             elif val.lower() in ["1", "yes", "true", "on"]:
-                config_settings[setting] = True
+                pass
             elif val.lower() in ["0", "no", "false", "off"]:
                 config_settings[setting] = False
             else:
