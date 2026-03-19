@@ -784,38 +784,54 @@ class Git:
         nctags : dict mapping sha1s to sets of strings
             mapping of non-commit sha1s to sets of strings
         """
+        lbranches = {}
+        rbranches = {}
+        abranches = {}
+        tags = {}
+        ctags = {}
+        nctags = {}
 
-        ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
-        output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
-        lbranch_prefix = "refs/heads/"
-        rbranch_prefix = "refs/remotes/"
-        tag_prefix = "refs/tags/"
-        lbranches, rbranches, abranches = {}, {}, {}
-        tags, ctags, nctags = {}, {}, {}
+        # Get all refs (branches and tags) with their object info
+        lines = self(["git", "for-each-ref", "--format=%(objectname) %(objecttype) %(refname)", "refs/heads", "refs/remotes", "refs/tags"])
 
-        def add_to_dict(dic, sha1, name):
-            dic.setdefault(sha1, set()).add(name)
-
-        for ref_info in output:
-            sha1, tag_sha1, ref_type, name = ast.literal_eval(ref_info)
-            if ref_type not in ["commit", "tag"]:
+        for line in lines:
+            parts = line.split()
+            if len(parts) != 3:
                 continue
-            elif name.startswith(lbranch_prefix):
-                add_to_dict(lbranches, sha1, name.replace(lbranch_prefix, ""))
-                add_to_dict(abranches, sha1, name.replace(lbranch_prefix, ""))
-            elif name.startswith(rbranch_prefix):
-                add_to_dict(rbranches, sha1, name.replace(rbranch_prefix, ""))
-                add_to_dict(abranches, sha1, name.replace(rbranch_prefix, ""))
-            elif name.startswith(tag_prefix):
-                # recursively dereference until we find a non-tag object
-                sha1 = self(["git", "rev-parse", "%s^{}" % name])[0]
-                # determine object type and to respective dict
-                obj_type = self(["git", "cat-file", "-t", sha1])[0]
-                if obj_type in ["blob", "tree"]:
-                    add_to_dict(nctags, sha1, name.replace(tag_prefix, ""))
+        
+            sha1 = parts[0]
+            obj_type = parts[1]
+            refname = parts[2]
+
+            # Handle branches
+            if refname.startswith("refs/heads/"):
+                if sha1 not in lbranches:
+                    lbranches[sha1] = set()
+                lbranches[sha1].add(refname)
+                if sha1 not in abranches:
+                    abranches[sha1] = set()
+                abranches[sha1].add(refname)
+            elif refname.startswith("refs/remotes/"):
+                if sha1 not in rbranches:
+                    rbranches[sha1] = set()
+                rbranches[sha1].add(refname)
+                if sha1 not in abranches:
+                    abranches[sha1] = set()
+                abranches[sha1].add(refname)
+            # Handle tags
+            elif refname.startswith("refs/tags/"):
+                if sha1 not in tags:
+                    tags[sha1] = set()
+                tags[sha1].add(refname)
+            
+                if obj_type == "commit":
+                    if sha1 not in ctags:
+                        ctags[sha1] = set()
+                    ctags[sha1].add(refname)
                 else:
-                    add_to_dict(ctags, sha1, name.replace(tag_prefix, ""))
-                add_to_dict(tags, sha1, name.replace(tag_prefix, ""))
+                    if sha1 not in nctags:
+                        nctags[sha1] = set()
+                    nctags[sha1].add(refname)
 
         return (lbranches, rbranches, abranches), (tags, ctags, nctags)
 
