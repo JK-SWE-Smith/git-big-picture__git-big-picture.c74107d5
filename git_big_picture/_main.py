@@ -940,15 +940,9 @@ class CommitGraph:
         """Find all bifurcations."""
         return [sha for sha, children in self.children.items() if len(children) > 1]
 
-    def filter(
-        self,
-        branches=FILTER_DEFAULTS[BRANCHES],
-        tags=FILTER_DEFAULTS[TAGS],
-        roots=FILTER_DEFAULTS[ROOTS],
-        merges=FILTER_DEFAULTS[MERGES],
-        bifurcations=FILTER_DEFAULTS[BIFURCATIONS],
-        additional=None,
-    ):
+    def filter(self, branches=FILTER_DEFAULTS[BRANCHES], tags=FILTER_DEFAULTS[
+        TAGS], roots=FILTER_DEFAULTS[ROOTS], merges=FILTER_DEFAULTS[MERGES],
+        bifurcations=FILTER_DEFAULTS[BIFURCATIONS], additional=None):
         """Filter the commit graph.
 
         Remove, or 'filter' the unwanted commits from the DAG. This will modify
@@ -980,52 +974,49 @@ class CommitGraph:
             the filtered graph
 
         """
-        interesting = []
+        # Collect all "interesting" commits based on filter criteria
+        interesting = set()
+    
         if branches:
-            interesting.extend(self.branches.keys())
+            interesting.update(self.branches.keys())
+    
         if tags:
-            interesting.extend(self.tags.keys())
+            interesting.update(self.tags.keys())
+    
         if roots:
-            interesting.extend(self.roots)
+            interesting.update(self.roots)
+    
         if merges:
-            interesting.extend(self.merges)
+            interesting.update(self.merges)
+    
         if bifurcations:
-            interesting.extend(self.bifurcations)
+            interesting.update(self.bifurcations)
+    
         if additional:
-            interesting.extend(additional)
-
-        reachable_interesting_parents = dict()
-        # for everything that we are interested in
-        for commit_i in interesting:
-            # Handle tags pointing to non-commits
-            if commit_i in self.parents:
-                to_visit = list(self.parents[commit_i])
-            else:
-                to_visit = list()
-            # create the set of seen commits
-            seen = set()
-            # initialise the parents for this commit_i
-            reachable_interesting_parents[commit_i] = set()
-            # iterate through to_visit list, i.e. go searching in the graph
-            for commit_j in to_visit:
-                # we have already been here
-                if commit_j in seen:
-                    continue
-                else:
-                    seen.add(commit_j)
-                    if commit_j in interesting:
-                        # is interesting, add and stop
-                        reachable_interesting_parents[commit_i].add(commit_j)
-                    else:
-                        # is not interesting, keep searching
-                        to_visit.extend(self.parents[commit_j])
-
-        return CommitGraph(
-            reachable_interesting_parents,
-            copy.deepcopy(self.branches),
-            copy.deepcopy(self.tags),
-            self.git,
-        )
+            interesting.update(additional)
+    
+        # Find all ancestors of interesting commits (reachability)
+        # Start with interesting commits and traverse backwards through parents
+        reachable = set(interesting)
+        queue = list(interesting)
+    
+        while queue:
+            sha = queue.pop(0)
+            for parent in self.parents.get(sha, []):
+                if parent not in reachable:
+                    reachable.add(parent)
+                    queue.append(parent)
+    
+        # Filter self.parents to only include reachable commits
+        # and only include parents that are also reachable
+        self.parents = {
+            sha: parents.intersection(reachable)
+            for sha, parents in self.parents.items()
+            if sha in reachable
+        }
+    
+        # Recalculate children based on filtered parents
+        self._calculate_child_mapping()
 
     def _minimal_sha_one_digits(self):
         """Calculate the minimal number of sha1 digits required to represent
