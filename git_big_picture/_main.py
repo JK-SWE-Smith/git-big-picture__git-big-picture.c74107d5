@@ -835,8 +835,6 @@ class Git:
             count = len(sha_ones)
             if count > 1:
                 parents[sha_ones[0]] = set(sha_ones[1:])
-            elif count == 1:
-                parents[sha_ones[0]] = set()
         return parents
 
 
