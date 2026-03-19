@@ -632,7 +632,7 @@ def parse_filter_options(opts, SETTINGS):
     """
     cmdline_settings = {}
     for setting in SETTINGS:
-        cmdline_settings[setting] = getattr(opts, setting)
+        cmdline_settings[setting] = getattr(opts, 'no_' + setting)
     return cmdline_settings
 
 
