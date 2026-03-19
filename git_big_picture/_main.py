@@ -458,37 +458,61 @@ def parse_variable_args(args):
     return args[0] if len(args) == 1 else os.getcwd()
 
 
-def run_graphviz_command(
-    argv: list[str],
-    stdin_lines: list[str],
-    enoent_exit_code: int,
-    nonzero_exit_code: int,
-    exception_exit_code: int,
-    hint: str = "",
-):
-    tool = argv[0]
+def run_graphviz_command(argv: list[str], stdin_lines: list[str],
+    enoent_exit_code: int, nonzero_exit_code: int, exception_exit_code: int,
+    hint: str=''):
+    """TODO: Implement this function"""
+    # Join the stdin_lines into a single string with newlines
+    stdin_str = "\n".join(stdin_lines)
+    if stdin_str:
+        stdin_str += "\n"
+    
     try:
-        p = subprocess.Popen(
-            argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        # Run the command with stdin input
+        process = subprocess.Popen(
+            argv,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE
         )
+        stdout, stderr = process.communicate(input=stdin_str.encode())
+        
+        # Check return code
+        if process.returncode != 0:
+            error_msg = stderr.decode() if stderr else "Command failed"
+            if hint:
+                error_msg += f"\n{hint}"
+            barf(error_msg, nonzero_exit_code)
+        
+        return stdout
+    
+    except FileNotFoundError:
+        # Command not found (errno.ENOENT)
+        error_msg = f"Command not found: {argv[0]}"
+        if hint:
+            error_msg += f"\n{hint}"
+        barf(error_msg, enoent_exit_code)
+    
     except OSError as e:
+        # Check if it's ENOENT (No such file or directory)
         if e.errno == errno.ENOENT:
-            barf(f"{tool!r} not found! Please install the Graphviz utility.", enoent_exit_code)
+            error_msg = f"Command not found: {argv[0]}"
+            if hint:
+                error_msg += f"\n{hint}"
+            barf(error_msg, enoent_exit_code)
         else:
-            barf(f"A problem occurred calling {' '.join(argv)!r}", exception_exit_code)
-
-    out, err = p.communicate(input="\n".join(stdin_lines).encode("utf-8"))
-
-    if p.returncode != 0:
-        hint_part = f";\n{hint}" if hint else ""
-        barf(
-            f"{tool!r} terminated prematurely with error code {p.returncode}{hint_part}.\n"
-            f"The error from {tool!r} was:\n"
-            f">>>{err.decode('utf-8')}",
-            nonzero_exit_code,
-        )
-
-    return out
+            # Other OS errors
+            error_msg = f"Error running command: {e}"
+            if hint:
+                error_msg += f"\n{hint}"
+            barf(error_msg, exception_exit_code)
+    
+    except Exception as e:
+        # Other exceptions
+        error_msg = f"Error running command: {e}"
+        if hint:
+            error_msg += f"\n{hint}"
+        barf(error_msg, exception_exit_code)
 
 
 def run_dot(output_format, dot_file_lines):
