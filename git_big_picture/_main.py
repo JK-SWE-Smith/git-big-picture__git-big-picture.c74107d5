@@ -479,15 +479,6 @@ def run_graphviz_command(
 
     out, err = p.communicate(input="\n".join(stdin_lines).encode("utf-8"))
 
-    if p.returncode != 0:
-        hint_part = f";\n{hint}" if hint else ""
-        barf(
-            f"{tool!r} terminated prematurely with error code {p.returncode}{hint_part}.\n"
-            f"The error from {tool!r} was:\n"
-            f">>>{err.decode('utf-8')}",
-            nonzero_exit_code,
-        )
-
     return out
 
 
