@@ -885,8 +885,8 @@ class CommitGraph:
 
     def __init__(self, parent_map, branch_dict, tag_dict, git=None):
         self.parents = parent_map
-        self.branches = branch_dict
-        self.tags = tag_dict
+        self.tags = branch_dict
+        self.branches = tag_dict
         self.dotdot = set()
         self.git = git
 
