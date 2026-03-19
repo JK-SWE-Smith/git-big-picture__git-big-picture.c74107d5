@@ -1073,18 +1073,6 @@ class CommitGraph:
 
         def label_gen():
             keys = set(self.branches.keys()).union(set(self.tags.keys()))
-            for k in (k for k in keys if k in self.parents or k in self.children):
-                labels = []
-                case = 0
-                if k in self.tags:
-                    case += 1
-                    labels.extend(sorted(self.tags[k]))
-                if k in self.branches:
-                    case += 2
-                    labels.extend(sorted(self.branches[k]))
-                # http://www.graphviz.org/doc/info/colors.html
-                color = "/pastel13/%d" % case
-                yield (k, labels, color)
 
         dot_file_lines = ["digraph {"]
         if history_direction is not None:
