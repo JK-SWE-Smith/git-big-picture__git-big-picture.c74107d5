@@ -410,7 +410,7 @@ def barf(message, exit_code):
         exit code for program
 
     """
-    sys.stderr.write("fatal: %s\n" % message)
+    sys.stderr.write("error: %s\n" % message)
     sys.exit(exit_code)
 
 
