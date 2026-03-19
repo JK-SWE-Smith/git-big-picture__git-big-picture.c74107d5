@@ -1188,8 +1188,6 @@ def innermost_main(opts):
     # if plain just print dot input to stdout
     if output_settings[GRAPHVIZ]:
         debug("Will now print dot format")
-        for line in dot_file_lines:
-            print(line)
         return
     # check for format mismatch between -f and -o
     if output_settings[FORMAT] and output_settings[OUT_FILE]:
