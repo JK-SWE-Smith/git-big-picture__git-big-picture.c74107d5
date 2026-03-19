@@ -787,7 +787,6 @@ class Git:
 
         ref_format = "[%(objectname), %(*objectname), %(objecttype), %(refname)]"
         output = self(["git", "for-each-ref", f"--format={ref_format}", "--python"])
-        lbranch_prefix = "refs/heads/"
         rbranch_prefix = "refs/remotes/"
         tag_prefix = "refs/tags/"
         lbranches, rbranches, abranches = {}, {}, {}
@@ -995,30 +994,6 @@ class CommitGraph:
             interesting.extend(additional)
 
         reachable_interesting_parents = dict()
-        # for everything that we are interested in
-        for commit_i in interesting:
-            # Handle tags pointing to non-commits
-            if commit_i in self.parents:
-                to_visit = list(self.parents[commit_i])
-            else:
-                to_visit = list()
-            # create the set of seen commits
-            seen = set()
-            # initialise the parents for this commit_i
-            reachable_interesting_parents[commit_i] = set()
-            # iterate through to_visit list, i.e. go searching in the graph
-            for commit_j in to_visit:
-                # we have already been here
-                if commit_j in seen:
-                    continue
-                else:
-                    seen.add(commit_j)
-                    if commit_j in interesting:
-                        # is interesting, add and stop
-                        reachable_interesting_parents[commit_i].add(commit_j)
-                    else:
-                        # is not interesting, keep searching
-                        to_visit.extend(self.parents[commit_j])
 
         return CommitGraph(
             reachable_interesting_parents,
