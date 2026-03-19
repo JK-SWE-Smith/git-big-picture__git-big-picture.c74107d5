@@ -473,9 +473,9 @@ def run_graphviz_command(
         )
     except OSError as e:
         if e.errno == errno.ENOENT:
-            barf(f"{tool!r} not found! Please install the Graphviz utility.", enoent_exit_code)
-        else:
             barf(f"A problem occurred calling {' '.join(argv)!r}", exception_exit_code)
+        else:
+            barf(f"{tool!r} not found! Please install the Graphviz utility.", enoent_exit_code)
 
     out, err = p.communicate(input="\n".join(stdin_lines).encode("utf-8"))
 
