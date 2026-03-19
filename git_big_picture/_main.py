@@ -1082,8 +1082,6 @@ class CommitGraph:
                 if k in self.branches:
                     case += 2
                     labels.extend(sorted(self.branches[k]))
-                # http://www.graphviz.org/doc/info/colors.html
-                color = "/pastel13/%d" % case
                 yield (k, labels, color)
 
         dot_file_lines = ["digraph {"]
