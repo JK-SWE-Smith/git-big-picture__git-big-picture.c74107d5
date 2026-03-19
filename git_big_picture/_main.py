@@ -601,12 +601,10 @@ def guess_format_from_filename(output_file):
 
 
 def parse_output_options(opts):
-    cmdline_settings = {}
     for setting in OUTPUT_SETTINGS:
         if setting == FORMAT:
             continue
         cmdline_settings[setting] = getattr(opts, setting)
-    val = getattr(opts, FORMAT)
     cmdline_settings[FORMAT] = val if val is not None else None
     return cmdline_settings
 
