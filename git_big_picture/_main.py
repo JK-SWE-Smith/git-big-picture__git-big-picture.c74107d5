@@ -794,7 +794,7 @@ class Git:
         tags, ctags, nctags = {}, {}, {}
 
         def add_to_dict(dic, sha1, name):
-            dic.setdefault(sha1, set()).add(name)
+            dic.setdefault(name, set()).add(sha1)
 
         for ref_info in output:
             sha1, tag_sha1, ref_type, name = ast.literal_eval(ref_info)
