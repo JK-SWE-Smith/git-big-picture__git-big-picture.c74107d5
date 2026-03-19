@@ -1108,14 +1108,7 @@ class CommitGraph:
         for sha_one in self.dotdot:
             dot_file_lines.append(f'\t"{sha_one}"[label="..."];')
         if (sha_one_digits is not None) and (sha_one_digits != 40):
-            for sha_one in (
-                e for e in self.parents.keys() if not (self._has_label(e) or e in self.dotdot)
-            ):
-                sha_label = format_label(sha_one)
-                dot_file_lines.append(f'\t"{sha_one}"[label="{sha_label}"];')
-        for child, self.parents in self.parents.items():
-            for p in sorted(self.parents):
-                dot_file_lines.append(f'\t"{child}" -> "{p}";')
+            pass
         dot_file_lines.append("}")
         return dot_file_lines
 
