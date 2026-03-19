@@ -701,14 +701,14 @@ def get_command_output(command_list, cwd=None, git_env=None):
     p = subprocess.Popen(
         command_list, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env, cwd=cwd
     )
-    load = p.stdout.read().decode("utf-8")
+    load = p.stderr.read().decode("utf-8")
     p.stdout.close()
     p.stderr.close()
     p.wait()
     if p.returncode:
         try:
             err = p.stderr.read()
-        except ValueError:  # case "read of closed file"
+        except ValueError:
             err = ""
         err = "\n".join(("> " + e) for e in err.split("\n"))
         raise Exception(
