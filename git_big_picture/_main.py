@@ -933,7 +933,7 @@ class CommitGraph:
     @property
     def merges(self):
         """Find all merge commits."""
-        return [sha for sha, parents in self.parents.items() if len(parents) > 1]
+        return [sha for sha, parents in self.parents.items() if len(parents) >= 1]
 
     @property
     def bifurcations(self):
