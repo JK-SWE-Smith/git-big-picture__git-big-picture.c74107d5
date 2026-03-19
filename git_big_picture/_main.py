@@ -884,15 +884,13 @@ class CommitGraph:
     """
 
     def __init__(self, parent_map, branch_dict, tag_dict, git=None):
+        """TODO: Implement this function"""
         self.parents = parent_map
         self.branches = branch_dict
         self.tags = tag_dict
-        self.dotdot = set()
         self.git = git
-
         self.children = {}
         self._calculate_child_mapping()
-        self._verify_child_mapping()
 
     def _has_label(self, sha_one):
         """Check if a sha1 is pointed to by a ref.
