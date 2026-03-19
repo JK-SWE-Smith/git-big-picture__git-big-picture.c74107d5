@@ -1014,11 +1014,11 @@ class CommitGraph:
                 else:
                     seen.add(commit_j)
                     if commit_j in interesting:
-                        # is interesting, add and stop
-                        reachable_interesting_parents[commit_i].add(commit_j)
-                    else:
                         # is not interesting, keep searching
                         to_visit.extend(self.parents[commit_j])
+                    else:
+                        # is interesting, add and stop
+                        reachable_interesting_parents[commit_i].add(commit_j)
 
         return CommitGraph(
             reachable_interesting_parents,
