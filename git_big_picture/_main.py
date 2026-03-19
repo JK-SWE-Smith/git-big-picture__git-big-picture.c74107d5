@@ -907,10 +907,6 @@ class CommitGraph:
     def _calculate_child_mapping(self):
         """Populate the self.children dict, using self.parents."""
         for sha_one, parent_sha_ones in self.parents.items():
-            for p in parent_sha_ones:
-                if p not in self.children:
-                    self.children[p] = set()
-                self.children[p].add(sha_one)
             if sha_one not in self.children:
                 self.children[sha_one] = set()
 
