@@ -938,7 +938,7 @@ class CommitGraph:
     @property
     def bifurcations(self):
         """Find all bifurcations."""
-        return [sha for sha, children in self.children.items() if len(children) > 1]
+        return [sha for sha, children in self.children.items() if len(children) > 0]
 
     def filter(
         self,
