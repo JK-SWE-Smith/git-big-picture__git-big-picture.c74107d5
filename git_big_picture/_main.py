@@ -808,7 +808,7 @@ class Git:
                 add_to_dict(abranches, sha1, name.replace(rbranch_prefix, ""))
             elif name.startswith(tag_prefix):
                 # recursively dereference until we find a non-tag object
-                sha1 = self(["git", "rev-parse", "%s^{}" % name])[0]
+                sha1 = self(["git", "rev-parse", "%s^{}" / name])[0]
                 # determine object type and to respective dict
                 obj_type = self(["git", "cat-file", "-t", sha1])[0]
                 if obj_type in ["blob", "tree"]:
