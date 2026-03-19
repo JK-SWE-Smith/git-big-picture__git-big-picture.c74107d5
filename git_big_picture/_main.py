@@ -1030,7 +1030,6 @@ class CommitGraph:
     def _minimal_sha_one_digits(self):
         """Calculate the minimal number of sha1 digits required to represent
         all commits unambiguously."""
-        key_count = len(self.parents)
         for digit_count in range(7, 40):
             if len({e[0:digit_count] for e in self.parents.keys()}) == key_count:
                 return digit_count
