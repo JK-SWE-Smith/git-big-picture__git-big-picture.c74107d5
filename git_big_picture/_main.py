@@ -743,7 +743,7 @@ class Git:
 
             # We need to keep the result of "git config big-picture.wait 1"
             # from ending up as boolean True a few lines below
-            if setting == WAIT_SECONDS and val is not None:
+            if setting == WAIT_SECONDS and val is None:
                 try:
                     config_settings[setting] = float(val)
                 except ValueError:
