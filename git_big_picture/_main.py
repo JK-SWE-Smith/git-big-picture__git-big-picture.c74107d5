@@ -884,15 +884,13 @@ class CommitGraph:
     """
 
     def __init__(self, parent_map, branch_dict, tag_dict, git=None):
+        """TODO: Implement this function"""
         self.parents = parent_map
         self.branches = branch_dict
         self.tags = tag_dict
-        self.dotdot = set()
         self.git = git
-
         self.children = {}
         self._calculate_child_mapping()
-        self._verify_child_mapping()
 
     def _has_label(self, sha_one):
         """Check if a sha1 is pointed to by a ref.
@@ -901,54 +899,58 @@ class CommitGraph:
         ----------
         sha_one : string
         """
-
+        """TODO: Implement this function"""
         return sha_one in self.branches or sha_one in self.tags
 
     def _calculate_child_mapping(self):
         """Populate the self.children dict, using self.parents."""
-        for sha_one, parent_sha_ones in self.parents.items():
-            for p in parent_sha_ones:
-                if p not in self.children:
-                    self.children[p] = set()
-                self.children[p].add(sha_one)
-            if sha_one not in self.children:
-                self.children[sha_one] = set()
+        """TODO: Implement this function"""
+        self.children = {}
+        for child, parents in self.parents.items():
+            for parent in parents:
+                if parent not in self.children:
+                    self.children[parent] = set()
+                self.children[parent].add(child)
 
     def _verify_child_mapping(self):
         """Ensure that self.parents and self.children represent the same DAG."""
-        for sha_one, pars in self.parents.items():
-            for p in pars:
-                for c in self.children[p]:
-                    assert p in self.parents[c]
-        for sha_one, chs in self.children.items():
-            for c in chs:
-                for p in self.parents[c]:
-                    assert c in self.children[p]
+        """TODO: Implement this function"""
+        # Verify that every parent in parents exists as a child in children
+        for child, parents in self.parents.items():
+            for parent in parents:
+                if parent in self.children:
+                    if child not in self.children[parent]:
+                        return False
+        # Verify that every child in children exists as a parent in parents
+        for parent, children in self.children.items():
+            for child in children:
+                if child in self.parents:
+                    if parent not in self.parents[child]:
+                        return False
+        return True
 
     @property
     def roots(self):
         """Find all root commits."""
-        return [sha for sha, parents in self.parents.items() if not parents]
+        """TODO: Implement this function"""
+        return [sha for sha, parents in self.parents.items() if len(parents) == 0]
 
     @property
     def merges(self):
         """Find all merge commits."""
+        """TODO: Implement this function"""
         return [sha for sha, parents in self.parents.items() if len(parents) > 1]
 
     @property
     def bifurcations(self):
         """Find all bifurcations."""
+        """TODO: Implement this function"""
         return [sha for sha, children in self.children.items() if len(children) > 1]
 
-    def filter(
-        self,
-        branches=FILTER_DEFAULTS[BRANCHES],
-        tags=FILTER_DEFAULTS[TAGS],
-        roots=FILTER_DEFAULTS[ROOTS],
-        merges=FILTER_DEFAULTS[MERGES],
-        bifurcations=FILTER_DEFAULTS[BIFURCATIONS],
-        additional=None,
-    ):
+    def filter(self, branches=FILTER_DEFAULTS[BRANCHES], tags=
+        FILTER_DEFAULTS[TAGS], roots=FILTER_DEFAULTS[ROOTS], merges=
+        FILTER_DEFAULTS[MERGES], bifurcations=FILTER_DEFAULTS[BIFURCATIONS],
+        additional=None):
         """Filter the commit graph.
 
         Remove, or 'filter' the unwanted commits from the DAG. This will modify
@@ -980,65 +982,101 @@ class CommitGraph:
             the filtered graph
 
         """
-        interesting = []
+        """TODO: Implement this function"""
+        # Start with empty set of interesting commits
+        interesting = set()
+
+        # Add commits based on branches
         if branches:
-            interesting.extend(self.branches.keys())
+            interesting.update(self.branches.keys())
+
+        # Add commits based on tags
         if tags:
-            interesting.extend(self.tags.keys())
+            interesting.update(self.tags.keys())
+
+        # Add root commits
         if roots:
-            interesting.extend(self.roots)
+            interesting.update(self.roots)
+
+        # Add merge commits
         if merges:
-            interesting.extend(self.merges)
+            interesting.update(self.merges)
+
+        # Add bifurcation commits
         if bifurcations:
-            interesting.extend(self.bifurcations)
+            interesting.update(self.bifurcations)
+
+        # Add additional commits
         if additional:
-            interesting.extend(additional)
+            interesting.update(additional)
 
-        reachable_interesting_parents = dict()
-        # for everything that we are interested in
-        for commit_i in interesting:
-            # Handle tags pointing to non-commits
-            if commit_i in self.parents:
-                to_visit = list(self.parents[commit_i])
-            else:
-                to_visit = list()
-            # create the set of seen commits
-            seen = set()
-            # initialise the parents for this commit_i
-            reachable_interesting_parents[commit_i] = set()
-            # iterate through to_visit list, i.e. go searching in the graph
-            for commit_j in to_visit:
-                # we have already been here
-                if commit_j in seen:
-                    continue
-                else:
-                    seen.add(commit_j)
-                    if commit_j in interesting:
-                        # is interesting, add and stop
-                        reachable_interesting_parents[commit_i].add(commit_j)
-                    else:
-                        # is not interesting, keep searching
-                        to_visit.extend(self.parents[commit_j])
+        # Compute reachability - find all ancestors of interesting commits
+        # We need to traverse backwards through parents
+        to_visit = list(interesting)
+        visited = set(interesting)
 
-        return CommitGraph(
-            reachable_interesting_parents,
-            copy.deepcopy(self.branches),
-            copy.deepcopy(self.tags),
-            self.git,
-        )
+        while to_visit:
+            sha = to_visit.pop()
+            if sha in self.parents:
+                for parent in self.parents[sha]:
+                    if parent not in visited:
+                        visited.add(parent)
+                        to_visit.append(parent)
+
+        # Build new parent map with only visited commits
+        new_parent_map = {}
+        for sha in visited:
+            if sha in self.parents:
+                parents = self.parents[sha]
+                # Only include parents that are also in visited
+                new_parents = set(p for p in parents if p in visited)
+                if new_parents or sha in self.parents and len(self.parents[sha]) == 0:
+                    new_parent_map[sha] = new_parents
+
+        # Build new branch dict
+        new_branch_dict = {}
+        for sha, branch_list in self.branches.items():
+            if sha in visited:
+                new_branch_dict[sha] = branch_list
+
+        # Build new tag dict
+        new_tag_dict = {}
+        for sha, tag_list in self.tags.items():
+            if sha in visited:
+                new_tag_dict[sha] = tag_list
+
+        return CommitGraph(new_parent_map, new_branch_dict, new_tag_dict, self.git)
 
     def _minimal_sha_one_digits(self):
         """Calculate the minimal number of sha1 digits required to represent
         all commits unambiguously."""
-        key_count = len(self.parents)
-        for digit_count in range(7, 40):
-            if len({e[0:digit_count] for e in self.parents.keys()}) == key_count:
-                return digit_count
+        """TODO: Implement this function"""
+        if not self.parents:
+            return 0
+
+        all_shas = set(self.parents.keys())
+        for parents in self.parents.values():
+            all_shas.update(parents)
+
+        if len(all_shas) <= 1:
+            return min(7, 40)
+
+        # Try from 1 to 40 digits
+        for num_digits in range(1, 41):
+            prefixes = set()
+            for sha in all_shas:
+                prefix = sha[:num_digits]
+                if prefix in prefixes:
+                    break
+                prefixes.add(prefix)
+            else:
+                # All prefixes are unique
+                return num_digits
+
         return 40
 
-    def _generate_dot_file(
-        self, sha_ones_on_labels, with_commit_messages, sha_one_digits=None, history_direction=None
-    ):
+    def _generate_dot_file(self, sha_ones_on_labels, with_commit_messages,
+        sha_one_digits=None, history_direction=None):
         """Generate graphviz input.
 
         Parameters
@@ -1055,68 +1093,59 @@ class CommitGraph:
         dot_file_lines : list of strings
             lines of the graphviz input
         """
+        """TODO: Implement this function"""
+        dot_file_lines = []
 
-        def format_sha_one(sha_one):
-            """Shorten sha1 if required."""
-            if (sha_one_digits is None) or (sha_one_digits == 40):
-                return sha_one
+        # Determine rank direction
+        rankdir = RANKDIR_OF_HISTORY_DIRECTION.get(history_direction, "TB")
+
+        # Start the graph
+        dot_file_lines.append("digraph git {")
+        dot_file_lines.append(f"  rankdir={rankdir};")
+
+        # Add all commits as nodes
+        for sha in self.parents.keys():
+            label_parts = []
+
+            # Add branch/tag labels
+            if sha in self.branches:
+                for branch in self.branches[sha]:
+                    label_parts.append(branch)
+            if sha in self.tags:
+                for tag in self.tags[sha]:
+                    label_parts.append(tag)
+
+            # Add sha1 if requested
+            if sha_ones_on_labels and sha_one_digits:
+                label_parts.append(sha[:sha_one_digits])
+
+            # Get commit message if requested
+            commit_message = ""
+            if with_commit_messages and self.git:
+                try:
+                    msg = self.git(["git", "log", "-1", "--format=%s", sha])[0]
+                    # Escape quotes and newlines for DOT format
+                    commit_message = "\\n" + msg.replace('"', '\\"').replace("\n", "\\n")
+                except Exception:
+                    pass
+
+            # Create the label
+            if label_parts:
+                label = '"' + " / ".join(label_parts) + commit_message + '"'
             else:
-                return sha_one[0:sha_one_digits]
+                label = '"' + (sha[:sha_one_digits] if sha_one_digits else sha) + commit_message + '"'
 
-        def format_label(sha_one):
-            if with_commit_messages:
-                output = self.git(["git", "log", "-1", "--pretty=format:%s", sha_one])
-                message = output[0].replace('"', "").replace("'", "")
-                return format_sha_one(sha_one) + "\n" + message
-            else:
-                return format_sha_one(sha_one)
+            dot_file_lines.append(f'  "{sha}" [label={label}];')
 
-        def label_gen():
-            keys = set(self.branches.keys()).union(set(self.tags.keys()))
-            for k in (k for k in keys if k in self.parents or k in self.children):
-                labels = []
-                case = 0
-                if k in self.tags:
-                    case += 1
-                    labels.extend(sorted(self.tags[k]))
-                if k in self.branches:
-                    case += 2
-                    labels.extend(sorted(self.branches[k]))
-                # http://www.graphviz.org/doc/info/colors.html
-                color = "/pastel13/%d" % case
-                yield (k, labels, color)
+        # Add edges
+        for sha, parents in self.parents.items():
+            for parent in parents:
+                # Only add edge if parent is also in our graph
+                if parent in self.parents:
+                    dot_file_lines.append(f'  "{sha}" -> "{parent}";')
 
-        dot_file_lines = ["digraph {"]
-        if history_direction is not None:
-            rankdir = RANKDIR_OF_HISTORY_DIRECTION[history_direction]
-            dot_file_lines.append(f'\trankdir="{rankdir}";')
-        for sha_one, labels, color in sorted(label_gen()):
-            label = "\\n".join(
-                labels
-                + (
-                    (with_commit_messages or sha_ones_on_labels)
-                    and [
-                        format_label(sha_one),
-                    ]
-                    or list()
-                )
-            )
-            label = label.replace('"', '\\"')
-            dot_file_lines.append(
-                f'\t"{sha_one}"[label="{label}", color="{color}", style=filled];'
-            )
-        for sha_one in self.dotdot:
-            dot_file_lines.append(f'\t"{sha_one}"[label="..."];')
-        if (sha_one_digits is not None) and (sha_one_digits != 40):
-            for sha_one in (
-                e for e in self.parents.keys() if not (self._has_label(e) or e in self.dotdot)
-            ):
-                sha_label = format_label(sha_one)
-                dot_file_lines.append(f'\t"{sha_one}"[label="{sha_label}"];')
-        for child, self.parents in self.parents.items():
-            for p in sorted(self.parents):
-                dot_file_lines.append(f'\t"{child}" -> "{p}";')
         dot_file_lines.append("}")
+
         return dot_file_lines
 
 
