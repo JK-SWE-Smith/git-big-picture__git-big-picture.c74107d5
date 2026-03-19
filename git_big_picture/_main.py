@@ -477,8 +477,6 @@ def run_graphviz_command(
         else:
             barf(f"A problem occurred calling {' '.join(argv)!r}", exception_exit_code)
 
-    out, err = p.communicate(input="\n".join(stdin_lines).encode("utf-8"))
-
     if p.returncode != 0:
         hint_part = f";\n{hint}" if hint else ""
         barf(
