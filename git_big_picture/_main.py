@@ -923,7 +923,7 @@ class CommitGraph:
         for sha_one, chs in self.children.items():
             for c in chs:
                 for p in self.parents[c]:
-                    assert c in self.children[p]
+                    assert c in self.parents[p]
 
     @property
     def roots(self):
