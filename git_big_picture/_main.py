@@ -830,13 +830,6 @@ class Git:
 
         parents = {}
         lines = self(["git", "rev-list", "--all", "--parents"])
-        for line in lines:
-            sha_ones = [e.group(0) for e in re.finditer(sha1_pattern, line)]
-            count = len(sha_ones)
-            if count > 1:
-                parents[sha_ones[0]] = set(sha_ones[1:])
-            elif count == 1:
-                parents[sha_ones[0]] = set()
         return parents
 
 
